@@ -75,6 +75,8 @@
   .bay { position: relative; background: linear-gradient(180deg, #fdfbf6, #f1ebdd); border: 4px solid; border-image: linear-gradient(180deg, #9c7d55, #7c6142) 1; box-shadow: inset 7px 0 9px -7px rgba(0,0,0,.4), inset -7px 0 9px -7px rgba(0,0,0,.4), 0 6px 16px rgba(60,45,25,.18); }
   .level { position: absolute; left: 0; right: 0; background: linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,0) 30%); border-top: 7px solid; border-image: linear-gradient(180deg, #d8bd93, #a6835a) 1; box-shadow: 0 4px 6px -3px rgba(0,0,0,.4); }
   .level.dragover { background: #e3edf7; }
+  .level.over { box-shadow: inset 0 0 0 2px #e2103a; }
+  .level .lvl-tag.over { background: #e2103a; }
   .trayhdr { font-size: 13px; color: var(--text); margin: 4px 0 8px; }
   .tray { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; background: #fdecec; border: 1px solid #f3b6b6; border-radius: 10px; }
   .traycard { display: flex; flex-direction: column; width: 92px; background: #fff; border: 2px solid #e2103a; border-radius: 8px; padding: 5px; cursor: grab; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
@@ -92,6 +94,8 @@
   .block .ph { position: absolute; left: 0; right: 0; top: 0; bottom: 14px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 9px; line-height: 1.15; padding: 3px; color: #2b3440; overflow: hidden; font-weight: 600; }
   .block:active { cursor: grabbing; }
   .block.sel { outline: 3px solid var(--rv-red); z-index: 5; }
+  .block .ph.spine { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 10px; letter-spacing: .02em; padding: 4px 2px; white-space: nowrap; }
+  .block.noside { box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); }
   .block.unboxed { border-style: dashed; border-width: 2px; background: repeating-linear-gradient(45deg, #f4f8ee, #f4f8ee 8px, #eaf2e0 8px, #eaf2e0 16px) !important; }
   .block img.face { position: absolute; bottom: 0; object-fit: contain; object-position: bottom center; }
   .block .fc { position: absolute; top: 0; bottom: 0; border-right: 1px dashed rgba(0,0,0,.25); }
@@ -120,6 +124,9 @@
   .reftable td.del { width:32px; text-align:center; }
   .reftable button.x { border:0; background:none; color:#c02b2b; font-size:17px; cursor:pointer; line-height:1; }
   #iconTableWrap { max-height:320px; overflow:auto; }
+  .upopts { display:flex; flex-direction:column; gap:8px; }
+  .upopts button { text-align:left; display:flex; flex-direction:column; gap:3px; padding:10px 12px; }
+  .upopts button span { font-size:12px; font-weight:400; opacity:.85; line-height:1.35; }
   .banner { background: #e9f2fb; border: 1px solid #b9d2ea; border-radius: 6px; padding: 8px 12px; font-size: 12px; color: #17456e; margin-bottom: 12px; line-height: 1.45; }
   #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #222; color: #fff; padding: 9px 16px; border-radius: 6px; font-size: 13px; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 99; }
   @media print {
@@ -254,7 +261,7 @@
         <p class="note" style="margin:0">
           &bull; <b>Centre look:</b> up to 2 different products face-out in the middle of each level; the rest turned
           sideways on the left &amp; right to fill the shelf<br>
-          &bull; Up to <b>2 identical facings</b> per product at the front; the remaining units go behind as backstock,
+          &bull; <b>One front facing</b> per product &mdash; never the same product face-out twice in a row; the remaining units go behind as backstock,
           filling the board depth (38&nbsp;cm &divide; package depth, up to ~10 deep)<br>
           &bull; Eye-level priority (&asymp;140&nbsp;cm) for &#9733; featured, Top-100, larger and higher-value items<br>
           &bull; Unboxed demo units: lower levels (4&ndash;5), one per category, half-to-full shelf width, dashed outline<br>
@@ -372,6 +379,17 @@
     <button id="apOk">Add</button>
     <button class="ghost" id="apCancel">Cancel</button>
   </div>
+</dialog>
+
+<dialog id="dlgUpload">
+  <h3 style="margin-top:0;color:var(--rv-blue)">How should this order file be loaded?</h3>
+  <p class="note" id="upMsg" style="margin-top:0"></p>
+  <div class="upopts">
+    <button id="upUpdate"><b>Update &amp; keep my arrangement (recommended)</b><span>Products already on the shelves stay exactly where you put them, with refreshed data and photos. New articles go into free space or the red tray; articles no longer in the file are taken off.</span></button>
+    <button class="ghost" id="upAdd"><b>Add to the current products</b><span>Keep everything that is loaded and add the file&rsquo;s new articles. Matching articles are refreshed; nothing is removed.</span></button>
+    <button class="ghost" id="upReplace"><b>Replace &amp; re-arrange from scratch</b><span>Discard this area&rsquo;s current products and arrangement and build a fresh layout. Other areas are not touched.</span></button>
+  </div>
+  <div class="btnrow" style="margin-top:10px"><button class="small ghost" id="upCancel">Cancel</button></div>
 </dialog>
 
 <dialog id="dlgIcons">
@@ -574,12 +592,16 @@ function footW(p, view, tpl) {
 }
 function footD(p, view) { return view === 'side' ? p.w : p.d; }
 function unitsDeep(p, view, tpl) { return view === 'unboxed' ? 1 : Math.max(1, Math.floor(tpl.depthCm / footD(p, view))); }
-function maxBlockFacings(view) { return view === 'unboxed' ? 1 : 2; } // front now allows an identical pair (max 2)
+// one front facing per product — never the same product face-out twice in a
+// row (Mona); the rest of the order stands behind it. Spines may still pair.
+function maxBlockFacings(view) { return view === 'side' ? 2 : 1; }
 function imgForView(p, view) {
   // Front shows ONLY the front image (never borrows the side image — Nina's
   // bug); side and open may fall back to the front so a single-image product
   // isn't blank when rotated.
-  if (view === 'side') return p.imgSide || p.img;
+  // Side shows only a real side photo. Squeezing the front picture into the
+  // narrow spine made products unrecognisable (Mona) — a labelled spine is clearer.
+  if (view === 'side') return p.imgSide || null;
   if (view === 'unboxed') return p.imgOpen || p.img;
   return p.img;
 }
@@ -603,6 +625,7 @@ function makeProduct(o) {
     defaultView: ['side', 'unboxed'].includes(o.view) ? o.view : 'front',
     ubW: null,
     selTheme: o.selTheme ?? null,
+    home: o.home ?? o.selTheme ?? null,          // area it was imported for
     star: !!o.star, pinShelf: null, pinLevel: null,
     category: lookupCategory(article),
     topSeller: isTop(article, o.ean),
@@ -631,7 +654,7 @@ function refreshFlags() {
    Auto-layout to Nina's "consistent look": per shelf level, at most TWO
    different products face-out in the CENTER, everything else turned
    sideways on the left & right to fill the shelf. Front/side items may
-   show up to 2 identical facings; the rest of the order goes to backstock
+   show one facing (no identical neighbours); the rest of the order goes to backstock
    (shelf depth). Unboxed demo units sit on the lower levels, one/category.
    Manual edits (drag, duplicate, view, facings) mutate the layout directly
    and are NOT re-arranged, so the user's own placement always sticks.     */
@@ -678,8 +701,8 @@ function generate() {
     const tpl = tplOf(tShelves[si]);
     return p.h <= levelsBU(tpl)[li] - 1 && remaining[si][li] >= footW(p, view, tpl) + GAP;
   };
-  // how many identical facings a face-out product earns from its order qty
-  const frontFacings = (p, si, li) => Math.min(2, Math.max(1, Math.ceil(p.qty / unitsDeep(p, 'front', tplOf(tShelves[si])))));
+  // a face-out product always gets exactly one facing; extra units go behind it
+  const frontFacings = () => 1;
 
   const seenUb = new Set(), unboxedWarn = [];
   for (const p of sorted) if (p.defaultView === 'unboxed') { if (seenUb.has(p.category)) unboxedWarn.push(p.article); seenUb.add(p.category); }
@@ -716,7 +739,7 @@ function generate() {
   }
 
   // 3) FILL each level, shelf by shelf: up to TWO different products face-out
-  //    (centred, each up to 2 identical facings), then pack the rest of the
+  //    (centred, one facing each), then pack the rest of the
   //    width with side-view products so the shelf looks full (Nina's rule).
   for (let si = 0; si < tShelves.length && pool.length; si++) {
     const tpl = tplOf(tShelves[si]);
@@ -761,6 +784,109 @@ function arrangeLevel(lvl) {
   sides.forEach((b, i) => (i % 2 ? right : left).push(b));
   return [...left, ...centre, ...right.reverse()];
 }
+/* ---- width accounting shared by the packer, the % label, drag & drop and
+   the editor. A level is full when its blocks plus one gap each reach the
+   usable width — counted exactly as the planogram draws them, so nothing can
+   be placed past the shelf edge (Mona: products overhanging at "100%"). ---- */
+function blockWidthCm(b, tpl) {
+  const p = byId(b.pid); if (!p) return 0;
+  const w = footW(p, blockView(b), tpl);
+  return b.facings * w + (b.facings - 1) * FGAP;
+}
+function levelUsedCm(lvl, tpl) { return lvl.reduce((s, b) => s + blockWidthCm(b, tpl) + GAP, 0); }
+function levelFreeCm(lvl, tpl) { return tpl.widthCm - levelUsedCm(lvl, tpl); }
+const prioOf = p => (p.star ? 20000 : 0) + (p.topSeller ? 10000 : 0) + (p.price || 0) * 20 + (p.w * p.h * p.d) / 100;
+function eyeOrder(tpl) {
+  const eye = eyeIndex(tpl);
+  return [...levelsBU(tpl).keys()].sort((a, b) => (Math.abs(a - eye) - Math.abs(b - eye)) || (b - a));
+}
+const productsOnShelves = L => new Set((L.shelves || []).flatMap(ls => ls.levels.flat().map(b => b.pid)));
+
+/* Keep every theme's layout in step with its shelves WITHOUT re-arranging
+   (Mona: adding a shelf threw away her whole arrangement). Placements stay
+   exactly where the user put them; a new shelf arrives empty; blocks on a
+   removed shelf, a level that no longer exists or is now too low, or past
+   the edge of a narrower shelf go back to the red tray. Returns how many
+   placements had to move to the tray. */
+function syncLayouts() {
+  let moved = 0;
+  for (const theme of Object.keys(layouts)) {
+    const L = layouts[theme]; if (!L) continue;
+    const ts = themeShelves(theme);
+    const byShelf = new Map((L.shelves || []).map(ls => [ls.shelfId, ls]));
+    const orphans = [];
+    L.shelves = ts.map(sh => {
+      const tpl = tplOf(sh), hs = levelsBU(tpl);
+      const levels = hs.map(() => []);
+      const ls = byShelf.get(sh.id); byShelf.delete(sh.id);
+      if (ls) ls.levels.forEach((lvl, li) => lvl.forEach(b => {
+        const p = byId(b.pid);
+        if (!p) return;                                    // product gone from the order
+        if (li < hs.length && p.h <= hs[li] - 1) levels[li].push(b); else { orphans.push(b.pid); moved++; }
+      }));
+      levels.forEach(lvl => { while (lvl.length && levelUsedCm(lvl, tpl) > tpl.widthCm + 0.01) { orphans.push(lvl.pop().pid); moved++; } });
+      return { shelfId: sh.id, levels };
+    });
+    for (const ls of byShelf.values()) ls.levels.forEach(l => l.forEach(b => { if (byId(b.pid)) { orphans.push(b.pid); moved++; } }));
+    const onShelf = productsOnShelves(L);
+    L.unplaced = [...new Set([...(L.unplaced || []), ...orphans])]
+      .filter(pid => byId(pid) && byId(pid).selTheme === theme && !onShelf.has(pid));
+  }
+  return moved;
+}
+
+/* Place products into room that is already free — nothing already on a shelf
+   moves. Per level up to two different products face-out, the rest turned
+   sideways; an empty level gets the centred look. Returns the ids that still
+   did not fit (they wait in the red tray). */
+function placeIntoFreeSpace(theme, pids, onlyShelfIds) {
+  const L = layouts[theme]; if (!L || !pids.length) return pids.slice();
+  const ts = themeShelves(theme);
+  const pool = pids.map(byId).filter(Boolean).sort((a, b) => prioOf(b) - prioOf(a));
+  const take = pred => { const i = pool.findIndex(pred); return i >= 0 ? pool.splice(i, 1)[0] : null; };
+  L.shelves.forEach((ls, si) => {
+    const sh = ts[si]; if (!sh || (onlyShelfIds && !onlyShelfIds.includes(sh.id))) return;
+    const tpl = tplOf(sh), hs = levelsBU(tpl);
+    for (const li of eyeOrder(tpl)) {
+      if (!pool.length) break;
+      const lvl = ls.levels[li], wasEmpty = !lvl.length;
+      const fits = (p, view) => p.h <= hs[li] - 1 && footW(p, view, tpl) + GAP <= levelFreeCm(lvl, tpl) + 0.001;
+      let fronts = lvl.filter(b => b.view !== 'side').length;
+      while (fronts < 2) {
+        const p = take(x => x.defaultView !== 'side' && fits(x, x.defaultView === 'unboxed' ? 'unboxed' : 'front'));
+        if (!p) break;
+        lvl.push({ bid: nid(), pid: p.id, facings: 1, view: p.defaultView === 'unboxed' ? 'unboxed' : 'front' }); fronts++;
+      }
+      for (let guard = 0; guard < 400; guard++) {
+        const p = take(x => x.defaultView !== 'unboxed' && fits(x, 'side'));
+        if (!p) break;
+        lvl.push({ bid: nid(), pid: p.id, facings: 1, view: 'side' });
+      }
+      if (wasEmpty) ls.levels[li] = arrangeLevel(lvl);
+    }
+  });
+  return pool.map(p => p.id);
+}
+
+/* Bring a theme's layout in line with which products belong to it, keeping
+   every existing placement: products taken out of the theme leave the shelf,
+   newly assigned ones go into free room (or the tray). */
+function reconcileTheme(theme) {
+  const L = layouts[theme]; if (!L) return;
+  syncLayouts();
+  const members = new Set(products.filter(p => p.selTheme === theme).map(p => p.id));
+  for (const ls of L.shelves) ls.levels.forEach((lvl, li) => { ls.levels[li] = lvl.filter(b => members.has(b.pid)); });
+  const onShelf = productsOnShelves(L);
+  const tray = (L.unplaced || []).filter(id => members.has(id) && !onShelf.has(id));
+  const inTray = new Set(tray);
+  const fresh = [...members].filter(id => !onShelf.has(id) && !inTray.has(id));
+  L.unplaced = [...tray, ...placeIntoFreeSpace(theme, fresh)];
+}
+/* re-render after a change that must not re-arrange anything */
+function keepLayout(theme = activeTheme) {
+  if (layouts[theme]) { reconcileTheme(theme); renderAll(); save(); } else generate();
+}
+
 function allBlocks() {
   const layout = curLayout();
   return layout ? layout.shelves.flatMap(ls => ls.levels.flat()) : [];
@@ -927,33 +1053,58 @@ function renderShelvesUI() {
       <button class="icon" title="Remove shelf" onclick="shelfDel(${s.id})">&times;</button>
     </div>`).join('');
 }
+/* Shelf edits never re-arrange what is already placed (Mona): the layout is
+   synced shelf by shelf, and a new or re-themed shelf is filled from the red
+   tray only. "Generate layout" is the one action that starts from scratch. */
+function afterShelfChange(fillShelfId) {
+  const moved = syncLayouts();
+  let placedFromTray = 0;
+  if (fillShelfId != null) {
+    const sh = shelves.find(x => x.id === fillShelfId);
+    const L = sh && layouts[sh.theme];
+    if (L) { const before = L.unplaced.length; L.unplaced = placeIntoFreeSpace(sh.theme, L.unplaced, [fillShelfId]); placedFromTray = before - L.unplaced.length; }
+  }
+  if (!layouts[activeTheme] && themeShelves(activeTheme).length) generate();
+  else { renderAll(); save(); }
+  return { moved, placedFromTray };
+}
 window.shelfTpl = (id, tplId) => {
   const s = shelves.find(x => x.id === id);
-  if (s) { pushUndo(); s.templateId = +tplId; layouts = {}; generate(); }
+  if (!s) return;
+  pushUndo(); s.templateId = +tplId;
+  const r = afterShelfChange();
+  if (r.moved) toast(`${r.moved} placement(s) no longer fit Shelf ${s.num} and went to the red tray`);
 };
 window.shelfTheme = (id, theme) => {
   const s = shelves.find(x => x.id === id);
-  if (s) { pushUndo(); s.theme = theme.trim() || s.theme; layouts = {}; renderThemeBar(); generate(); }
+  if (!s) return;
+  pushUndo(); s.theme = theme.trim() || s.theme;
+  renderThemeBar();
+  const r = afterShelfChange(s.id);
+  toast(`Shelf ${s.num} is now in "${s.theme}"` + (r.placedFromTray ? ` — ${r.placedFromTray} products from its tray placed on it` : ''));
 };
 window.shelfDel = (id) => {
+  const gone = shelves.find(x => x.id === id);
   pushUndo();
   shelves = shelves.filter(x => x.id !== id);
   // close the gap so numbering stays 1,2,3… with no hole (Nina)
   [...shelves].sort((a, b) => a.num - b.num).forEach((s, i) => { s.num = i + 1; });
-  layouts = {};
-  generate();
+  const r = afterShelfChange();
+  toast(`Shelf ${gone ? gone.num : ''} removed` + (r.moved ? ` — ${r.moved} products went to the red tray` : '') + '; the rest of your arrangement is unchanged');
 };
 $('btnAddShelf').onclick = () => {
   pushUndo();
   const last = [...shelves].sort((a, b) => a.num - b.num).pop();
-  shelves.push({
+  const sh = {
     id: nid(),
     num: (last?.num ?? 0) + 1,
     templateId: last?.templateId ?? templates[0].id,
     theme: activeTheme || last?.theme || 'BRIO Flora'
-  });
-  layouts = {};
-  generate();
+  };
+  shelves.push(sh);
+  const r = afterShelfChange(sh.id);
+  toast(`Shelf ${sh.num} added` + (r.placedFromTray ? ` — ${r.placedFromTray} products from the red tray placed on it` : '') +
+    (r.moved ? `; ${r.moved} placement(s) that hung over a shelf edge went to the tray first` : '; your arrangement is unchanged'));
 };
 
 /* ------------------------ assign products UI ------------------------ */
@@ -1008,11 +1159,49 @@ function renderAssignList() {
     </div>`;
   }).join('') || '<p class="note">No products loaded yet.</p>';
 }
-window.selProd = (id, on) => { pushUndo(); const p = byId(id); p.selTheme = on ? activeTheme : null; generate(); };
-window.starProd = (id) => { pushUndo(); const p = byId(id); p.star = !p.star; generate(); };
-window.viewProd = (id, v) => { pushUndo(); const p = byId(id); p.defaultView = v; generate(); };
-window.pinShelfProd = (id, v) => { pushUndo(); const p = byId(id); p.pinShelf = v ? +v : null; generate(); };
-window.pinLevelProd = (id, v) => { pushUndo(); const p = byId(id); p.pinLevel = v ? +v : null; generate(); };
+window.selProd = (id, on) => { pushUndo(); const p = byId(id); p.selTheme = on ? activeTheme : null; keepLayout(); };
+window.starProd = (id) => { pushUndo(); const p = byId(id); p.star = !p.star; renderAll(); save(); };
+/* changing a product's view turns its placements in place where they still fit */
+window.viewProd = (id, v) => {
+  pushUndo(); const p = byId(id); p.defaultView = v;
+  const L = curLayout(); let blocked = 0;
+  if (L) L.shelves.forEach((ls, si) => {
+    const tpl = tplOf(themeShelves(activeTheme)[si]);
+    ls.levels.forEach((lvl, li) => lvl.forEach(b => {
+      if (b.pid !== id) return;
+      const old = { view: b.view, facings: b.facings };
+      b.view = v; b.facings = 1;
+      if (p.h > levelsBU(tpl)[li] - 1 || levelUsedCm(lvl, tpl) > tpl.widthCm + 0.01) { Object.assign(b, old); blocked++; }
+    }));
+  });
+  if (blocked) toast(`No room to show ${p.article} as ${v} where it stands — move it to a level with more space`);
+  keepLayout();
+};
+/* pinning moves just that product to the chosen shelf/level (if there is room) */
+function moveToPin(p) {
+  const L = curLayout(); if (!L) return generate();
+  const ts = themeShelves(activeTheme);
+  L.shelves.forEach(ls => ls.levels.forEach((lvl, li) => { ls.levels[li] = lvl.filter(b => b.pid !== p.id); }));
+  L.unplaced = (L.unplaced || []).filter(x => x !== p.id);
+  let done = false;
+  L.shelves.forEach((ls, si) => {
+    if (done || (p.pinShelf && ts[si].num !== p.pinShelf)) return;
+    const tpl = tplOf(ts[si]), hs = levelsBU(tpl);
+    const lis = p.pinLevel ? [levelIdx(tpl, p.pinLevel)] : eyeOrder(tpl);
+    for (const li of lis) {
+      if (li == null || li < 0 || li >= hs.length || p.h > hs[li] - 1) continue;
+      const free = levelFreeCm(ls.levels[li], tpl);
+      const view = p.defaultView !== 'side' && footW(p, 'front', tpl) + GAP <= free ? (p.defaultView === 'unboxed' ? 'unboxed' : 'front')
+        : (footW(p, 'side', tpl) + GAP <= free ? 'side' : null);
+      if (!view) continue;
+      ls.levels[li].push({ bid: nid(), pid: p.id, facings: 1, view }); done = true; break;
+    }
+  });
+  if (!done) { L.unplaced.push(p.id); toast(`No room at the pinned spot for ${p.article} — it is waiting in the red tray`); }
+  renderAll(); save();
+}
+window.pinShelfProd = (id, v) => { pushUndo(); const p = byId(id); p.pinShelf = v ? +v : null; moveToPin(p); };
+window.pinLevelProd = (id, v) => { pushUndo(); const p = byId(id); p.pinLevel = v ? +v : null; moveToPin(p); };
 window.fixDims = function (id) {
   const p = byId(id);
   const w = +$('hw' + id).value, h = +$('hh' + id).value, d = +$('hd' + id).value;
@@ -1020,12 +1209,25 @@ window.fixDims = function (id) {
   pushUndo();
   p.w = w; p.h = h; p.d = d; p.missingDims = false;
   if (!p.selTheme) p.selTheme = activeTheme;
-  toast(p.article + ' dimensioned — regenerating');
-  generate();
+  // keep the arrangement: if the real size no longer fits where it stands, only
+  // this product goes back to the red tray
+  const L = curLayout(); let back = false;
+  if (L) L.shelves.forEach((ls, si) => {
+    const tpl = tplOf(themeShelves(activeTheme)[si]);
+    ls.levels.forEach((lvl, li) => {
+      if (!lvl.some(b => b.pid === id)) return;
+      if (p.h > levelsBU(tpl)[li] - 1 || levelUsedCm(lvl, tpl) > tpl.widthCm + 0.01) {
+        ls.levels[li] = lvl.filter(b => b.pid !== id); back = true;
+      }
+    });
+  });
+  if (back && L) L.unplaced = [...new Set([...(L.unplaced || []), id])];
+  toast(p.article + ' size saved' + (back ? ' — it no longer fits where it stood, so it is in the red tray' : ''));
+  keepLayout();
 };
 $('asgSearch').oninput = () => renderAssignList();
-$('asgAll').onclick = () => { pushUndo(); products.forEach(p => { p.selTheme = activeTheme; }); generate(); };
-$('asgNone').onclick = () => { pushUndo(); products.forEach(p => { if (p.selTheme === activeTheme) p.selTheme = null; }); generate(); };
+$('asgAll').onclick = () => { pushUndo(); products.forEach(p => { p.selTheme = activeTheme; }); keepLayout(); };
+$('asgNone').onclick = () => { pushUndo(); products.forEach(p => { if (p.selTheme === activeTheme) p.selTheme = null; }); keepLayout(); };
 
 function renderVerify() {
   const held = products.filter(p => p.missingDims);
@@ -1079,9 +1281,11 @@ function renderBays() {
       div.dataset.si = si; div.dataset.lvl = li;
       div.style.bottom = yBottom + 'px';
       div.style.height = h * PXCM + 'px';
-      const used = ls.levels[li].reduce((s, b) => s + footW(byId(b.pid), blockView(b), tpl) * b.facings + 1, 0);
-      const pct = Math.min(100, Math.round(used / tpl.widthCm * 100));
-      div.innerHTML = `<span class="lvl-tag">L${levelNo(tpl, li)} · ${h}cm · ${pct}%${li === eye ? ' · 👁' : ''}</span>`;
+      const used = levelUsedCm(ls.levels[li], tpl);
+      const over = used - tpl.widthCm;
+      const pct = Math.round(used / tpl.widthCm * 100);
+      if (over > 0.01) div.classList.add('over');
+      div.innerHTML = `<span class="lvl-tag${over > 0.01 ? ' over' : ''}">L${levelNo(tpl, li)} · ${h}cm · ${over > 0.01 ? `too full by ${over.toFixed(1)} cm` : pct + '%'}${li === eye ? ' · 👁' : ''}</span>`;
       div.addEventListener('dragover', e => { e.preventDefault(); div.classList.add('dragover'); });
       div.addEventListener('dragleave', () => div.classList.remove('dragover'));
       div.addEventListener('drop', e => onDrop(e, si, li, div));
@@ -1107,6 +1311,10 @@ function renderBays() {
             inner += `<img class="face" src="${im}" style="left:${f * (wcm + 0.4) * PXCM}px;width:${wcm * PXCM}px;height:${p.h * PXCM}px">`;
         } else if (im) {
           inner += `<img class="face" src="${im}" style="left:0;width:${bwpx}px;height:${p.h * PXCM}px">`;
+        } else if (view === 'side') {
+          // no side photo: a spine with the article number + name, read bottom-to-top
+          el.classList.add('noside');
+          inner += `<span class="ph spine">${esc(p.article)} · ${esc(p.title.replace(/^BRIO FLORA\s*/i, '').split('|')[0].slice(0, 30))}</span>`;
         } else if (view !== 'unboxed') {
           // no photo but sized: a labelled colour placeholder (Nina: placeholder ok)
           inner += `<span class="ph">${esc(p.title.replace(/^BRIO FLORA\s*/i, '').split('|')[0].slice(0, 42))}</span>`;
@@ -1156,13 +1364,20 @@ function onDrop(e, si, li, div) {
   }
   // A) dragging a product up from the red "not on shelf" tray
   if (src.tray != null) {
-    pushUndo();
     const p = byId(src.tray); if (!p) return;
-    if (p.h > levelsBU(tpl)[li] - 1) { toast('Too tall for level ' + levelNo(tpl, li) + ' — make room on a taller level'); return; }
-    // face it out if there's width, otherwise turn it sideways (thin) so it still fits
-    const used = layout.shelves[si].levels[li].reduce((a, bk) => a + footW(byId(bk.pid), blockView(bk), tpl) * bk.facings + GAP, 0);
-    const view = (p.defaultView === 'unboxed') ? 'unboxed'
-      : (used + footW(p, 'front', tpl) + GAP <= tpl.widthCm ? 'front' : 'side');
+    if (p.h > levelsBU(tpl)[li] - 1) { toast('Too tall for level ' + levelNo(tpl, li) + ' — try a taller level'); return; }
+    // face it out if there's width, otherwise turn it sideways (thin); if even
+    // the spine doesn't fit, refuse rather than hang it over the shelf edge
+    const free = levelFreeCm(layout.shelves[si].levels[li], tpl);
+    let view = null;
+    if (p.defaultView === 'unboxed') view = footW(p, 'unboxed', tpl) + GAP <= free ? 'unboxed' : null;
+    else if (p.defaultView !== 'side' && footW(p, 'front', tpl) + GAP <= free) view = 'front';
+    if (!view && p.defaultView !== 'unboxed' && footW(p, 'side', tpl) + GAP <= free) view = 'side';
+    if (!view) {
+      toast(`No room on level ${levelNo(tpl, li)}: ${Math.max(0, free).toFixed(1)} cm free, ${p.article} needs ${(footW(p, 'side', tpl) + GAP).toFixed(1)} cm even turned sideways — make space first`);
+      return;
+    }
+    pushUndo();
     const blk = { bid: nid(), pid: p.id, facings: 1, view };
     layout.shelves[si].levels[li].splice(insert, 0, blk);
     layout.unplaced = (layout.unplaced || []).filter(id => id !== p.id);
@@ -1174,7 +1389,17 @@ function onDrop(e, si, li, div) {
   if (!block) return;
   const p = byId(block.pid);
   if (p.h > levelsBU(tpl)[li] - 1) { toast('Too tall for level ' + levelNo(tpl, li)); return; }
+  // moving to another level: it must fit; turn it sideways if only that fits
+  let turn = false;
+  if (!(src.si === si && src.lvl === li)) {
+    const free = levelFreeCm(layout.shelves[si].levels[li], tpl);
+    if (blockWidthCm(block, tpl) + GAP > free + 0.001) {
+      if (blockView(block) !== 'side' && footW(p, 'side', tpl) + GAP <= free) turn = true;
+      else { toast(`No room on level ${levelNo(tpl, li)}: ${Math.max(0, free).toFixed(1)} cm free, needs ${(blockWidthCm(block, tpl) + GAP).toFixed(1)} cm — make space first`); return; }
+    }
+  }
   pushUndo();
+  if (turn) { block.view = 'side'; block.facings = 1; toast(p.article + ' turned sideways to fit'); }
   layout.shelves[src.si].levels[src.lvl].splice(src.idx, 1);
   if (src.si === si && src.lvl === li && src.idx < insert) insert--;
   layout.shelves[si].levels[li].splice(insert, 0, block);
@@ -1218,14 +1443,24 @@ $('edView').onchange = () => {
 };
 $('edApply').onclick = () => {
   if (!selBlock) return;
-  pushUndo();
   const layout = curLayout();
   const b = layout.shelves[selBlock.si].levels[selBlock.lvl][selBlock.idx];
   const p = byId(b.pid);
-  b.view = $('edView').value;                          // view is per placement now
-  b.facings = Math.max(1, Math.min(maxBlockFacings(b.view), +$('edFacings').value || 1));
-  if (b.view === 'unboxed') { b.facings = 1; p.ubW = Math.max(p.w, +$('edUbw').value || p.w); }
+  const nv = $('edView').value;                         // view is per placement now
+  const nf = nv === 'unboxed' ? 1 : Math.max(1, Math.min(maxBlockFacings(nv), +$('edFacings').value || 1));
+  const nub = nv === 'unboxed' ? Math.max(p.w, +$('edUbw').value || p.w) : p.ubW;
   const [tsi, tli] = $('edLevel').value.split(':').map(Number);
+  // the result must fit on the target level — no overhang
+  const tTpl = tplOf(themeShelves(activeTheme)[tsi]);
+  const others = layout.shelves[tsi].levels[tli].filter(x => x !== b);
+  const oldUb = p.ubW; p.ubW = nub;
+  const need = nf * footW(p, nv, tTpl) + (nf - 1) * FGAP + GAP;
+  const free = levelFreeCm(others, tTpl);
+  p.ubW = oldUb;
+  if (p.h > levelsBU(tTpl)[tli] - 1) { toast('Too tall for that level'); return; }
+  if (need > free + 0.001) { toast(`Doesn't fit: ${Math.max(0, free).toFixed(1)} cm free on that level, this needs ${need.toFixed(1)} cm`); return; }
+  pushUndo();
+  b.view = nv; b.facings = nf; p.ubW = nub;
   if (tsi !== selBlock.si || tli !== selBlock.lvl) {
     layout.shelves[selBlock.si].levels[selBlock.lvl].splice(selBlock.idx, 1);
     layout.shelves[tsi].levels[tli].push(b);
@@ -1241,9 +1476,16 @@ $('edDup').onclick = () => {
   const lvl = layout.shelves[selBlock.si].levels[selBlock.lvl];
   const b = lvl[selBlock.idx];
   const p = byId(b.pid);
+  const tpl = tplOf(themeShelves(activeTheme)[selBlock.si]);
+  const copy = { bid: nid(), pid: p.id, facings: 1, view: b.view };
+  if (blockWidthCm(copy, tpl) + GAP > levelFreeCm(lvl, tpl) + 0.001) {
+    undoStack.pop(); if (!undoStack.length) $('btnUndo').disabled = true;
+    toast('No room for a copy on this level — make space first, or drag the product to another level');
+    return;
+  }
   // place the copy immediately to the RIGHT of the original (Nina: "right next
   // to it so I can place it there myself"); user drags it wherever they want
-  lvl.splice(selBlock.idx + 1, 0, { bid: nid(), pid: p.id, facings: 1, view: b.view });
+  lvl.splice(selBlock.idx + 1, 0, copy);
   selBlock = null;
   $('editor').style.display = 'none';
   renderAll(); save();
@@ -1307,6 +1549,10 @@ function renderStats() {
         <div class="tc-t"><b>${esc(p.article)}</b>${esc(p.title.slice(0, 22))}</div></div>`;
     }).join('') + '</div>';
   }
+  let overLv = 0;
+  layout.shelves.forEach((ls, si) => { const tpl = tplOf(tShelves[si]); ls.levels.forEach(l => { if (levelUsedCm(l, tpl) > tpl.widthCm + 0.01) overLv++; }); });
+  if (overLv)
+    html += `<p class="note" style="margin:8px 0 0"><span class="pill bad">${overLv} level(s) are too full and hang over the shelf edge (marked red) — move a product off, or turn one sideways</span></p>`;
   if ((layout.unboxedWarn || []).length)
     html += `<p class="note" style="margin:8px 0 0"><span class="pill warn">More than one unboxed item in a category: ${layout.unboxedWarn.map(esc).join(', ')} — Nina's rule is one per category.</span></p>`;
   box.innerHTML = html;
@@ -1614,40 +1860,81 @@ async function readXlsx(buf) {
         catch { /* undecodable image — skip */ }
       }
     }
-    /* "Image in cell" rich-value photos (Front column J in Nina's files).
-       Chain: cell vm= -> metadata.xml futureMetadata[XLRICHVALUE] bk[vm-1] ->
-       rvb i -> rdrichvalue.xml rv[i] first <v> = web-image id ->
-       rdRichValueWebImage.xml webImageSrd[id] blip r:id -> media file. */
+    /* "Image in cell" rich-value photos. Excel stores two different kinds, and
+       real order files use both (Mona, Dec 2026):
+         _webimage   — =IMAGE()/=BILD() results and pictures inserted from the
+                       web (our Front column)  -> rdRichValueWebImage.xml
+         _localImage — Insert > Picture > Place in Cell from a file (her Side and
+                       Unpacked columns)        -> richValueRel.xml
+       Chain: cell vm=N -> metadata.xml valueMetadata bk[N-1] rc(v) ->
+       futureMetadata[XLRICHVALUE] bk[v] rvb(i) -> rdrichvalue.xml rv[i], whose
+       s= names its structure in rdrichvaluestructure.xml; the structure's key
+       list says which <v> holds the picture index. The old reader assumed every
+       rich value was a web image, so a Place-in-Cell picture's index was looked
+       up in the web-image table and showed ANOTHER product's photo. */
     let richMedia = null;
-    const metaXml = await file('xl/metadata.xml');
-    const rvXml = await file('xl/richData/rdrichvalue.xml');
-    const wiXml = await file('xl/richData/rdRichValueWebImage.xml');
-    const wiRelsXml = await file('xl/richData/_rels/rdRichValueWebImage.xml.rels');
-    if (metaXml && rvXml && wiXml && wiRelsXml) {
+    const findPart = re => Object.keys(entries).find(n => re.test(n));
+    const metaPath = findPart(/^xl\/metadata\.xml$/i);
+    const rvPath = findPart(/^xl\/richData\/rdrichvalue\.xml$/i);
+    const metaXml = metaPath && await file(metaPath);
+    const rvXml = rvPath && await file(rvPath);
+    if (metaXml && rvXml) {
       const mdoc = parse(metaXml);
+      const relId = el => el && (el.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || el.getAttribute('r:id'));
+      // which metadata type index (1-based) is XLRICHVALUE
+      let rvType = 1;
+      [...mdoc.getElementsByTagNameNS('*', 'metadataType')].forEach((t, i) => { if (t.getAttribute('name') === 'XLRICHVALUE') rvType = i + 1; });
       let fm = null;
       for (const f of mdoc.getElementsByTagNameNS('*', 'futureMetadata'))
         if (f.getAttribute('name') === 'XLRICHVALUE') fm = f;
-      const rvbForVm = [];
-      if (fm) for (const bk of fm.getElementsByTagNameNS('*', 'bk')) {
+      const rvbOfFuture = fm ? [...fm.getElementsByTagNameNS('*', 'bk')].map(bk => {
         const rvb = bk.getElementsByTagNameNS('*', 'rvb')[0];
-        rvbForVm.push(rvb ? +rvb.getAttribute('i') : -1);
-      }
-      const webIdForRv = [...parse(rvXml).getElementsByTagNameNS('*', 'rv')].map(rv => {
-        const v = rv.getElementsByTagNameNS('*', 'v')[0];
-        return v ? +v.textContent : -1;
-      });
-      const blipRid = [...parse(wiXml).getElementsByTagNameNS('*', 'webImageSrd')].map(w => {
-        const b = w.getElementsByTagNameNS('*', 'blip')[0];
-        return b ? (b.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id')
-          || b.getAttribute('r:id')) : null;
-      });
-      const wiRels = relTargets(wiRelsXml);
+        return rvb ? +rvb.getAttribute('i') : -1;
+      }) : [];
+      const vmd = mdoc.getElementsByTagNameNS('*', 'valueMetadata')[0];
+      const futureOfVm = vmd ? [...vmd.getElementsByTagNameNS('*', 'bk')].map(bk => {
+        const rc = [...bk.getElementsByTagNameNS('*', 'rc')].find(r => +r.getAttribute('t') === rvType);
+        return rc ? +rc.getAttribute('v') : -1;
+      }) : null;
+      // structures: s index -> { type, keys[] }
+      const stPath = findPart(/^xl\/richData\/rdrichvaluestructure\.xml$/i);
+      const stXml = stPath && await file(stPath);
+      const structs = stXml ? [...parse(stXml).getElementsByTagNameNS('*', 's')].map(s => ({
+        type: s.getAttribute('t'),
+        keys: [...s.getElementsByTagNameNS('*', 'k')].map(k => k.getAttribute('n'))
+      })) : [];
+      const rvs = [...parse(rvXml).getElementsByTagNameNS('*', 'rv')].map(rv => ({
+        s: +(rv.getAttribute('s') || 0),
+        v: [...rv.getElementsByTagNameNS('*', 'v')].map(v => v.textContent)
+      }));
+      // web images
+      const wiPath = findPart(/^xl\/richData\/rdRichValueWebImage\.xml$/i);
+      const wiXml = wiPath && await file(wiPath);
+      const webBlip = wiXml ? [...parse(wiXml).getElementsByTagNameNS('*', 'webImageSrd')]
+        .map(w => relId(w.getElementsByTagNameNS('*', 'blip')[0])) : [];
+      const wiRels = wiPath ? relTargets(await file(wiPath.replace(/([^/]+)$/, '_rels/$1.rels'))) : {};
+      // local (Place in Cell) images
+      const lrPath = findPart(/^xl\/richData\/richValueRel\.xml$/i);
+      const lrXml = lrPath && await file(lrPath);
+      const localRel = lrXml ? [...parse(lrXml).getElementsByTagNameNS('*', 'rel')].map(relId) : [];
+      const lrRels = lrPath ? relTargets(await file(lrPath.replace(/([^/]+)$/, '_rels/$1.rels'))) : {};
       richMedia = vm => {
-        const rvb = rvbForVm[vm - 1]; if (rvb == null || rvb < 0) return null;
-        const wid = webIdForRv[rvb]; if (wid == null || wid < 0) return null;
-        const rid = blipRid[wid]; if (!rid) return null;
-        return norm('xl/richData/rdRichValueWebImage.xml', wiRels[rid]);
+        const fi = futureOfVm ? futureOfVm[vm - 1] : vm - 1;
+        const ri = rvbOfFuture[fi];
+        const rv = (ri != null && ri >= 0) ? rvs[ri] : null; if (!rv) return null;
+        const st = structs[rv.s];
+        const keyIdx = name => st ? st.keys.indexOf(name) : -1;
+        if (!st || st.type === '_webimage') {        // no structure file: old web-only files
+          const k = st ? keyIdx('WebImageIdentifier') : 0;
+          const rid = webBlip[+rv.v[k < 0 ? 0 : k]];
+          return rid && wiRels[rid] ? norm(wiPath, wiRels[rid]) : null;
+        }
+        if (st.type === '_localImage') {
+          const k = keyIdx('_rvRel:LocalImageIdentifier');
+          const rid = localRel[+rv.v[k < 0 ? 0 : k]];
+          return rid && lrRels[rid] ? norm(lrPath, lrRels[rid]) : null;
+        }
+        return null;                                  // other rich types (stocks, geography…)
       };
     }
     if (richMedia) for (let sIdx = 0; sIdx < richBySheet.length; sIdx++) {
@@ -1775,7 +2062,7 @@ function detectOrderColumns(grid) {
   return null;
 }
 /* reads ALL sheets of the workbook; appending is offered when data exists */
-function loadOrderGrids(sheets, imagesBySheet, fname, sheetTitles = []) {
+async function loadOrderGrids(sheets, imagesBySheet, fname, sheetTitles = []) {
   pushUndo();
   const out = [];
   const diag = [];
@@ -1838,7 +2125,7 @@ function loadOrderGrids(sheets, imagesBySheet, fname, sheetTitles = []) {
       const s = String(hh ?? '').toLowerCase();
       if (/front|vorder/.test(s)) viewCols.push({ ci, kind: 'front' });
       else if (/side|seiten|seitl/.test(s)) viewCols.push({ ci, kind: 'side' });
-      else if (/open|offen|ausgepackt|unbox/.test(s)) viewCols.push({ ci, kind: 'open' });
+      else if (/open|offen|ausgepackt|unbox|unpack/.test(s)) viewCols.push({ ci, kind: 'open' });
     });
     const labeledViews = viewCols.length > 0;
     const imgs = imagesBySheet[sIdx] || {};
@@ -1897,31 +2184,91 @@ function loadOrderGrids(sheets, imagesBySheet, fname, sheetTitles = []) {
     }
   });
   if (!out.length) throw new Error('No product rows found (need a header with at least article/EAN + title/qty)');
-  let mode = 'replaced';
-  // The pre-loaded Flora demo is replaced silently. A real list you've built
-  // defaults to REPLACE (so a fresh order never mixes with leftover products);
-  // adding is the deliberate opt-in, phrased so the default action is replace.
-  if (products.length && !isDemo &&
-      confirm(`Loading "${fname}" (${out.length} products).\n\nReplace the current ${products.length} products?\n\nOK = replace (recommended) · Cancel = ADD to the current list`) === false) {
-    products = products.concat(out);
-    mode = 'appended';
-  } else {
-    // about to discard the current products — offer to save them as a project first,
-    // and start a fresh working set (the shelves you built are kept)
-    guardUnsavedBeforeReplace();
-    products = out;
-    activeProjectId = null; activeProjectName = '';
+  // Only the areas this file is for are touched — other areas keep their
+  // products and arrangement (an upload used to reset every area).
+  const targets = [...new Set(out.map(p => p.selTheme).filter(Boolean))];
+  const belongs = (p, t) => p.selTheme === t || (!p.selTheme && p.home === t);
+  if (isDemo) { products = []; layouts = {}; }          // the Flora demo is replaced silently
+  const existing = products.filter(p => targets.some(t => belongs(p, t)));
+  let mode = 'replace';
+  if (existing.length) {
+    mode = await askUploadMode(fname, out.length, targets, existing.length, targets.some(t => layouts[t]));
+    if (!mode) {
+      undoStack.pop(); if (!undoStack.length) $('btnUndo').disabled = true;
+      toast('Upload cancelled — nothing changed'); return;
+    }
   }
   isDemo = false;
-  layouts = {};
+  let summary;
+  if (mode === 'replace') {
+    guardUnsavedBeforeReplace();
+    products = products.filter(p => !targets.some(t => belongs(p, t))).concat(out);
+    targets.forEach(t => { delete layouts[t]; });
+    activeProjectId = null; activeProjectName = '';
+    summary = `${out.length} products loaded and arranged from scratch`;
+  } else {
+    const r = mergeIncoming(out, targets, belongs, mode === 'update');
+    summary = `${r.updated} kept in place with refreshed data, ${r.added} new` + (r.removed ? `, ${r.removed} no longer in the file taken off` : '');
+  }
   refreshFlags();
   $('demoBanner').style.display = 'none';
   $('loadDiag').innerHTML = 'Detected columns — ' + esc(diag.join(' · '));
   const themeCounts = {};
   out.forEach(p => { themeCounts[p.selTheme] = (themeCounts[p.selTheme] || 0) + 1; });
   const spread = Object.entries(themeCounts).map(([t, n]) => `${n}→${t}`).join(', ');
-  toast(`Order file ${mode}: ${out.length} products (${spread}); ${out.filter(p => p.missingDims).length} missing sizes, ${out.filter(p => p.img).length} photos`);
-  generate();
+  // bring each arranged area up to date WITHOUT re-arranging it
+  let tray = 0;
+  for (const t of targets) if (layouts[t]) { reconcileTheme(t); tray += layouts[t].unplaced.length; }
+  if (!layouts[activeTheme] && themeShelves(activeTheme).length) generate();
+  else { renderAll(); save(); }
+  toast(`${fname}: ${summary} (${spread}); ${out.filter(p => p.missingDims).length} without sizes, ${out.filter(p => p.img).length} photos` +
+    (mode !== 'replace' && tray ? `; ${tray} waiting in the red tray` : ''));
+}
+/* the three ways to load a file onto an area that already has products */
+function askUploadMode(fname, n, targets, existingN, arranged) {
+  return new Promise(res => {
+    const d = $('dlgUpload');
+    $('upMsg').innerHTML = `<b>${esc(fname)}</b> has ${n} products for <b>${targets.map(esc).join(', ')}</b>, where ${existingN} products are already loaded${arranged ? ' and arranged on the shelves' : ''}.`;
+    const done = v => { d.close(); res(v); };
+    $('upUpdate').onclick = () => done('update');
+    $('upAdd').onclick = () => done('add');
+    $('upReplace').onclick = () => done('replace');
+    $('upCancel').onclick = () => done(null);
+    d.oncancel = e => { e.preventDefault(); done(null); };
+    d.showModal();
+  });
+}
+/* Merge a file into the products of its areas, matched by article number:
+   matching products keep their id (so every placement stays put) and get the
+   file's fresh data and photos; new articles are added; with removeMissing,
+   articles that are no longer in the file are dropped. */
+function mergeIncoming(out, targets, belongs, removeMissing) {
+  const key = p => normArt(p.article) || String(p.ean || '').trim() || p.title;
+  let updated = 0, added = 0, removed = 0;
+  for (const t of targets) {
+    const cur = products.filter(p => belongs(p, t));
+    const byKey = new Map(); cur.forEach(p => { if (!byKey.has(key(p))) byKey.set(key(p), p); });
+    const kept = new Set();
+    for (const n of out.filter(p => p.selTheme === t)) {
+      const old = byKey.get(key(n));
+      if (old && !kept.has(old.id)) {
+        kept.add(old.id);
+        old.title = n.title; old.qty = n.qty; old.subcat = n.subcat || old.subcat;
+        if (n.ean) old.ean = n.ean;
+        if (n.price) old.price = n.price;
+        if (!n.missingDims || old.missingDims) { old.w = n.w; old.h = n.h; old.d = n.d; old.missingDims = n.missingDims; }
+        for (const k of ['img', 'imgSide', 'imgOpen']) if (n[k]) old[k] = n[k];
+        old.home = t;
+        updated++;
+      } else { products.push(n); added++; }
+    }
+    if (removeMissing) {
+      const drop = new Set(cur.filter(p => !kept.has(p.id)).map(p => p.id));
+      removed += drop.size;
+      products = products.filter(p => !drop.has(p.id));
+    }
+  }
+  return { updated, added, removed };
 }
 
 /* --------------- matrix / top100 ingestion (heuristic) --------------- */
@@ -2027,7 +2374,7 @@ $('fileInput').onchange = async e => {
         throw new Error('This browser cannot unzip .xlsx — save the file as CSV and load that instead.');
       ({ sheets, imagesBySheet, sheetTitles } = await readXlsx(await f.arrayBuffer()));
     }
-    if (fileMode === 'order') loadOrderGrids(sheets, imagesBySheet, f.name, sheetTitles);
+    if (fileMode === 'order') await loadOrderGrids(sheets, imagesBySheet, f.name, sheetTitles);
     else if (fileMode === 'matrix') loadMatrixSheets(sheets);
     else loadTop100Sheets(sheets);
     $('loadStatus').innerHTML = `<span class="pill ok">${esc(f.name)} ✓</span>`;
@@ -2095,7 +2442,7 @@ $('btnPng').onclick = async () => {
     if (!bl.img) return Promise.resolve();
     return new Promise(res => { const im = new Image(); im.onload = () => { bannerImgs[sh.id] = im; res(); }; im.onerror = () => res(); im.src = bl.img; });
   }));
-  const photoFor = (p, view) => view === 'side' ? (photos['s' + p.id] || photos['f' + p.id])
+  const photoFor = (p, view) => view === 'side' ? photos['s' + p.id]
     : view === 'unboxed' ? (photos['o' + p.id] || photos['f' + p.id]) : photos['f' + p.id];
   const S = 8, M = 70, HEAD = 60, BAYGAP = 40;
   const units = computeUnits();
@@ -2185,6 +2532,14 @@ $('btnPng').onclick = async () => {
           if (view === 'unboxed') drawContain(ctx, im, x, yBasePx - bh, bw, bh);
           else for (let f = 0; f < b.facings; f++)
             drawContain(ctx, im, x + f * (wcm + 0.4) * S, yBasePx - bh, wcm * S, bh);
+        } else if (view === 'side') {
+          // no side photo: vertical spine label (article + name), as on screen
+          ctx.save();
+          ctx.beginPath(); ctx.rect(x, yBasePx - bh, bw, bh); ctx.clip();
+          ctx.translate(x + bw / 2 + 4, yBasePx - 6); ctx.rotate(-Math.PI / 2);
+          ctx.fillStyle = '#2b3440'; ctx.font = 'bold 11px Arial';
+          ctx.fillText((p.article + ' · ' + p.title.replace(/^BRIO FLORA\s*/i, '').split('|')[0]).slice(0, 40), 0, 0);
+          ctx.restore();
         } else if (view !== 'unboxed') {
           // labelled colour placeholder for products without a photo
           ctx.save();
@@ -2232,13 +2587,25 @@ const STORE_KEY = 'rvShelfPlanner6';
 /* one-step-at-a-time undo: snapshot the whole state before each change so a
    wrong move can be taken back (Nina's "back button"). */
 let undoStack = [];
+/* product photos are kept out of undo snapshots (large, and edits never change
+   them) and re-attached by product id when a step is undone */
+const photoCache = new Map();
+const PHOTO_KEYS = ['img', 'imgSide', 'imgOpen'];
 function pushUndo() {
-  try { undoStack.push(JSON.stringify(snapshot())); if (undoStack.length > 40) undoStack.shift(); } catch {}
+  try {
+    for (const p of products) if (p.img || p.imgSide || p.imgOpen) photoCache.set(p.id, { img: p.img, imgSide: p.imgSide, imgOpen: p.imgOpen });
+    undoStack.push(JSON.stringify(snapshot(), function (k, v) { return PHOTO_KEYS.includes(k) && this && this.article !== undefined ? undefined : v; }));
+    if (undoStack.length > 40) undoStack.shift();
+  } catch {}
   const b = $('btnUndo'); if (b) b.disabled = false;
 }
 function doUndo() {
   if (!undoStack.length) return;
-  try { loadSnapshot(JSON.parse(undoStack.pop())); } catch { return; }
+  try {
+    const s = JSON.parse(undoStack.pop());
+    for (const p of s.products || []) { const ph = photoCache.get(p.id); if (ph) Object.assign(p, ph); }
+    loadSnapshot(s);
+  } catch { return; }
   selBlock = null; renderAll(); save();
   const b = $('btnUndo'); if (b) b.disabled = !undoStack.length;
   toast('Undid the last change');
@@ -2252,26 +2619,92 @@ function loadSnapshot(s) {
   shelfBlende = s.shelfBlende || {};
   CATEGORIES = s.CATEGORIES || MATRIX.catOrder.slice(); categoryMap = s.categoryMap || {};
   top100 = new Set(s.top100 || []); nextId = s.nextId || 10000;
+  // older saves could hold front pairs — one front facing per product now
+  for (const L of Object.values(layouts)) for (const ls of (L && L.shelves) || [])
+    for (const lvl of ls.levels) for (const b of lvl) if (b.view !== 'side' && b.facings > 1) b.facings = 1;
 }
+/* ---- storage: IndexedDB, with localStorage only as a fallback ----
+   localStorage holds ~5 MB. One order with front/side/unpacked photos is
+   bigger, and the old fallback then stripped the photos — from the working
+   state AND every saved project (Mona: "just empty boxes"). IndexedDB keeps
+   hundreds of MB in the same browser, so photos are never dropped now. */
+const IDB_NAME = 'rvShelfPlanner';
+let idb = null;
+function idbOpen() {
+  return new Promise(res => {
+    let done = false; const fin = v => { if (!done) { done = true; res(v); } };
+    try {
+      const rq = indexedDB.open(IDB_NAME, 1);
+      rq.onupgradeneeded = () => {
+        const db = rq.result;
+        if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+        if (!db.objectStoreNames.contains('projects')) db.createObjectStore('projects');
+      };
+      rq.onsuccess = () => fin(rq.result);
+      rq.onerror = () => fin(null); rq.onblocked = () => fin(null);
+      setTimeout(() => fin(null), 4000);
+    } catch { fin(null); }
+  });
+}
+function idbTx(store, mode, fn) {
+  return new Promise((res, rej) => {
+    try {
+      const tx = idb.transaction(store, mode); let out;
+      const r = fn(tx.objectStore(store));
+      if (r) r.onsuccess = () => { out = r.result; };
+      tx.oncomplete = () => res(out);
+      tx.onerror = tx.onabort = () => rej(tx.error || new Error('storage error'));
+    } catch (e) { rej(e); }
+  });
+}
+const idbGet = (st, k) => idbTx(st, 'readonly', o => o.get(k));
+const idbPut = (st, k, v) => idbTx(st, 'readwrite', o => o.put(v, k));
+const idbDel = (st, k) => idbTx(st, 'readwrite', o => o.delete(k));
+function idbEntries(st) {
+  return new Promise((res, rej) => {
+    try {
+      const tx = idb.transaction(st, 'readonly'), out = [];
+      const c = tx.objectStore(st).openCursor();
+      c.onsuccess = () => { const cur = c.result; if (cur) { out.push([cur.key, cur.value]); cur.continue(); } };
+      tx.oncomplete = () => res(out); tx.onerror = tx.onabort = () => rej(tx.error);
+    } catch (e) { rej(e); }
+  });
+}
+const deepCopy = o => (typeof structuredClone === 'function' ? structuredClone(o) : JSON.parse(JSON.stringify(o)));
+
+let saveTimer = null;
 function save() {
   projectDirty = true;   // working state changed since the last library save
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushSave, 300);
+}
+function flushSave() {
+  saveTimer = null;
   const state = snapshot();
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(state));
-  } catch (e) {
+  if (idb) return idbPut('kv', 'state', state).catch(() => saveLocal(state));
+  saveLocal(state);
+}
+function saveLocal(state) {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+  catch (e) {
     try {
-      state.products = products.map(p => ({ ...p, img: null, imgSide: null, imgOpen: null }));
-      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+      localStorage.setItem(STORE_KEY, JSON.stringify({ ...state, products: products.map(p => ({ ...p, img: null, imgSide: null, imgOpen: null })) }));
+      toast('Browser storage is full — photos are not kept between sessions. Use "Backup to file".');
     } catch (e2) { /* still blocked — non-fatal */ }
   }
 }
-function restore() {
-  try {
-    const s = JSON.parse(localStorage.getItem(STORE_KEY));
-    if (!s || !s.templates || !s.shelves || !s.products) return false;
-    loadSnapshot(s);
-    return true;
-  } catch { return false; }
+const flushNow = () => { if (saveTimer) { clearTimeout(saveTimer); flushSave(); } };
+window.addEventListener('pagehide', flushNow);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNow(); });
+async function restoreState() {
+  idb = await idbOpen();
+  let s = null, legacy = false;
+  if (idb) { try { s = await idbGet('kv', 'state'); } catch {} }
+  if (!s) { try { s = JSON.parse(localStorage.getItem(STORE_KEY)); legacy = !!s; } catch {} }
+  if (!s || !s.templates || !s.shelves || !s.products) return false;
+  loadSnapshot(s);
+  if (legacy && idb) { try { await idbPut('kv', 'state', s); localStorage.removeItem(STORE_KEY); } catch {} }
+  return true;
 }
 /* project files — one per store; keeps images and the whole setup */
 $('btnSaveProject').onclick = () => {
@@ -2305,15 +2738,31 @@ let activeProjectName = '';
 const PROJ_KEY = 'rvProjects6';
 let activeProjectId = null;
 let projectDirty = false;
-function loadProjects() { try { return JSON.parse(localStorage.getItem(PROJ_KEY)) || {}; } catch { return {}; } }
-function persistProjects(map) {
-  try { localStorage.setItem(PROJ_KEY, JSON.stringify(map)); return true; }
-  catch (e) { // storage full: drop images from stored snapshots and retry
-    try {
-      for (const id in map) { const s = map[id].snap; if (s && s.products) s.products = s.products.map(p => ({ ...p, img: null, imgSide: null, imgOpen: null })); }
-      localStorage.setItem(PROJ_KEY, JSON.stringify(map)); return true;
-    } catch (e2) { return false; }
+// projects live in IndexedDB (one record each, photos included); this cache
+// keeps the dialog instant. Libraries saved by older versions in localStorage
+// are moved across once.
+let projectsCache = {};
+async function loadProjectLibrary() {
+  if (idb) { try { for (const [k, v] of await idbEntries('projects')) projectsCache[k] = v; } catch {} }
+  let legacy = null; try { legacy = JSON.parse(localStorage.getItem(PROJ_KEY)); } catch {}
+  if (legacy && typeof legacy === 'object') {
+    for (const id in legacy) if (!projectsCache[id]) {
+      projectsCache[id] = legacy[id];
+      if (idb) { try { await idbPut('projects', id, legacy[id]); } catch {} }
+    }
+    if (idb) { try { localStorage.removeItem(PROJ_KEY); } catch {} }
   }
+}
+function loadProjects() { return projectsCache; }
+function persistProject(id) {
+  if (idb) return idbPut('projects', id, projectsCache[id]).then(() => true, () => false);
+  try { localStorage.setItem(PROJ_KEY, JSON.stringify(projectsCache)); return Promise.resolve(true); }
+  catch { return Promise.resolve(false); }
+}
+function dropProject(id) {
+  delete projectsCache[id];
+  if (idb) idbDel('projects', id).catch(() => {});
+  else { try { localStorage.setItem(PROJ_KEY, JSON.stringify(projectsCache)); } catch {} }
 }
 function relTime(ts) {
   if (!ts) return '';
@@ -2328,15 +2777,17 @@ function saveProjectToLibrary(name, id) {
   const map = loadProjects();
   id = id || ('p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
   const prev = map[id] || {};
-  map[id] = { name: (name || prev.name || 'Untitled').trim(), snap: snapshot(), savedAt: Date.now(), accessedAt: Date.now() };
-  const ok = persistProjects(map);
-  if (ok) { activeProjectId = id; activeProjectName = map[id].name; projectDirty = false; }
-  return ok;
+  // a deep copy, photos included, so later edits never change the saved project
+  map[id] = { name: (name || prev.name || 'Untitled').trim(), snap: deepCopy(snapshot()), savedAt: Date.now(), accessedAt: Date.now() };
+  activeProjectId = id; activeProjectName = map[id].name; projectDirty = false;
+  const nm = map[id].name;
+  persistProject(id).then(ok => { if (!ok) toast('Could not store "' + nm + '" — browser storage is full. Use "Backup to file".'); });
+  return true;
 }
 function openProjectFromLibrary(id) {
   const map = loadProjects(); const e = map[id]; if (!e) return;
-  loadSnapshot(e.snap);
-  e.accessedAt = Date.now(); persistProjects(map);
+  loadSnapshot(deepCopy(e.snap));                      // edit a copy, never the saved project
+  e.accessedAt = Date.now(); persistProject(id);
   activeProjectId = id; activeProjectName = e.name;
   isDemo = false; $('demoBanner').style.display = 'none';
   renderAll(); save(); projectDirty = false;
@@ -2344,7 +2795,7 @@ function openProjectFromLibrary(id) {
 }
 function deleteProjectFromLibrary(id) {
   const map = loadProjects(); if (!map[id]) return;
-  const nm = map[id].name; delete map[id]; persistProjects(map);
+  const nm = map[id].name; dropProject(id);
   if (activeProjectId === id) { activeProjectId = null; activeProjectName = ''; }
   renderProjectsList(); toast('Deleted "' + nm + '"');
 }
@@ -2421,9 +2872,11 @@ $('icoImportInput').onchange = async e => {
   } catch (err) { toast('Could not import: ' + err.message); }
 };
 
-$('btnClear').onclick = () => {
-  if (!confirm('Reset everything back to the built-in defaults (shelves, templates, Flora pilot)?')) return;
-  localStorage.removeItem(STORE_KEY);
+$('btnClear').onclick = async () => {
+  if (!confirm('Reset everything back to the built-in defaults (shelves, templates, Flora pilot)?\n\nYour saved projects in "My projects" are kept.')) return;
+  clearTimeout(saveTimer); saveTimer = null;
+  try { localStorage.removeItem(STORE_KEY); } catch {}
+  if (idb) { try { await idbDel('kv', 'state'); } catch {} }
   location.reload();
 };
 $('btnDemo').onclick = loadDemo;
@@ -2431,13 +2884,18 @@ $('btnGenerate').onclick = () => { pushUndo(); generate(); };
 $('btnUndo').onclick = doUndo;
 
 /* ------------------------------- boot ------------------------------- */
-if (!restore()) {
-  templates = defaultTemplates();
-  shelves = defaultShelves(templates[0].id);
-  loadDemo();
-} else {
-  renderAll();
-}
+(async () => {
+  const restored = await restoreState();
+  await loadProjectLibrary();
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}
+  if (!restored) {
+    templates = defaultTemplates();
+    shelves = defaultShelves(templates[0].id);
+    loadDemo();
+  } else {
+    renderAll();
+  }
+})();
 </script>
 </body>
 </html>

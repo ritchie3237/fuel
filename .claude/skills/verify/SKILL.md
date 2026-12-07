@@ -12,19 +12,28 @@ Open them directly with `file://` URLs in the preinstalled Chromium via Playwrig
 
 ```bash
 cd <scratchpad> && npm install playwright   # browsers are preinstalled, no download
-node -e "..." # executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome'
+node -e "..." # executablePath: '/opt/pw-browsers/chromium-<rev>/chrome-linux64/chrome'
 ```
 
 Note: the generic `/opt/pw-browsers/chromium` path is a marker file, not a directory —
-use the versioned `chromium-<rev>/chrome-linux/chrome` binary.
+use the versioned binary (`ls /opt/pw-browsers`; e.g. `chromium-1243/chrome-linux64/chrome`).
 
 ## Gotchas learned
 
-- `ravensburger-shelf-planner.html` persists the working state in localStorage key
-  `rvShelfPlanner6`, and a named **project library** (history) under `rvProjects6`
-  (`{id:{name,snap,savedAt,accessedAt}}`; `saveProjectToLibrary`/`openProjectFromLibrary`).
-  Uploading a new order never touches `rvProjects6`, and offers to save unsaved work first
-  (`guardUnsavedBeforeReplace`). Run `localStorage.clear(); location.reload()` before asserting.
+- `ravensburger-shelf-planner.html` persists the working state in **IndexedDB** (DB
+  `rvShelfPlanner`, store `kv` key `state`; saves are debounced — call `flushSave()` before
+  reloading) and the named **project library** in store `projects`
+  (`{id:{name,snap,savedAt,accessedAt}}`; in-memory `projectsCache`, read with `loadProjects()`).
+  Legacy localStorage keys `rvShelfPlanner6`/`rvProjects6` are migrated on boot. Reset with
+  `localStorage.clear(); indexedDB.deleteDatabase('rvShelfPlanner'); location.reload()`.
+  Re-uploading opens `#dlgUpload` (buttons `upUpdate`/`upAdd`/`upReplace`/`upCancel`);
+  "Update" merges by article number and keeps positions.
+- Layout changes are non-destructive: `syncLayouts()` + `placeIntoFreeSpace()`; one front
+  facing per product (`maxBlockFacings`: side 2, front 1). Drops that don't fit are refused
+  with a toast; over-full levels get `.level.over`. Assert with `levelUsedCm(lvl, tpl)`.
+- Mona-style test workbook (J =IMAGE web images, K/L Place-in-Cell `_localImage` pictures,
+  scrambled rich-value chain, one solid colour per picture) is built by a Python script —
+  identify which picture landed where by sampling a pixel of `q.img`/`q.imgSide`/`q.imgOpen`.
 - Both tools carry user-editable reference tables persisted in localStorage: the planner's
   **Category→icon** map is `rvIconRules` (`[{category,kind}]`, consulted first by `themeKind`);
   the filler's **Image sources** table is `rvImgSources` (`[{label,prefix,template}]`, driving

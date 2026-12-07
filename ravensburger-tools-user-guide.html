@@ -81,6 +81,7 @@
       <li>Add as many shelves as you need with <b>+ Add shelf</b>. Shelves that share a theme name form one area.</li>
       <li>Pick the area you want to see from the <b>Theme area</b> dropdown above the planogram.</li>
     </ol>
+    <p>You can add, remove or change shelves at any time, also after you have arranged products: <b>your arrangement is kept</b>. A new shelf is filled with what is waiting in the red tray; products from a removed shelf go to the tray so you can place them again.</p>
     <div class="note"><b>Name shelves to match your Excel tabs.</b> When you upload a workbook, each tab&rsquo;s products go to the shelf area with the same name. Spaces, underscores and capital letters don&rsquo;t matter &mdash; a tab called <code>Me_Time</code> lands on a <code>Me Time</code> shelf. So the rule is simple: <b>create a shelf area named like the tab, and its products land there automatically.</b></div>
   </section>
 
@@ -95,17 +96,25 @@
       <li><b>Side view → column K</b></li>
       <li><b>Open / unpacked → column L</b></li>
     </ul>
-    <p>Both floating pictures and Excel&rsquo;s &ldquo;image in cell&rdquo; photos are picked up. Front always uses its own column-J picture and never borrows the side one.</p>
-    <div class="note">A product with no size given is placed in <b>&ldquo;Held aside&rdquo;</b> rather than guessed &mdash; type its dimensions in and it joins the shelf. Uploading a new order <b>replaces</b> the current products by default (your saved <a href="#projects">projects</a> are untouched); choose <i>Cancel</i> on the prompt to add instead.</div>
+    <p>Floating pictures, <b>=IMAGE / =BILD</b> pictures and pictures inserted with <b>Place in Cell</b> (&ldquo;image in cell&rdquo;) are all picked up. Each view uses only its own column: front never borrows the side picture, and a product without a side picture shows a plain spine label (article number &middot; title) instead of someone else&rsquo;s photo.</p>
+    <h3>Loading a file again (updated order)</h3>
+    <p>When products are already loaded, the tool asks what to do with the new file:</p>
+    <ul>
+      <li><b>Update &amp; keep my arrangement</b> &mdash; products are matched by article number; sizes, quantities and pictures are refreshed, but everything stays where you put it. New articles go into free space or the red tray; articles no longer in the file are taken off.</li>
+      <li><b>Add as new products</b> &mdash; keeps everything and adds the file&rsquo;s products.</li>
+      <li><b>Replace these areas</b> &mdash; starts the areas in the file from scratch.</li>
+    </ul>
+    <p>Only the theme areas that appear in the file are touched; other areas stay as they are. Your saved <a href="#projects">projects</a> are never changed by an upload.</p>
   </section>
 
   <section id="edit">
     <h2 class="sec"><span class="n">04</span>Arrange &amp; edit the shelf <a class="top" href="#start">top ↑</a></h2>
-    <p>Press <b>⚙ Generate layout</b> and the tool arranges the active area to the house style: up to two different products face-out in the centre, the rest turned sideways to fill the shelf, best-sellers and larger items nearer eye level.</p>
+    <p>Press <b>⚙ Generate layout</b> and the tool arranges the active area to the house style: up to two different products face-out in the centre (each <b>shown once</b> &mdash; never the same front twice in a row), the rest turned sideways to fill the shelf, best-sellers and larger items nearer eye level.</p>
     <ul>
       <li><b>Drag</b> a product to another level or shelf.</li>
       <li><b>Click</b> a product to change its facings, switch it between front / side / open view, duplicate it, or remove it.</li>
-      <li>Your hand edits stick &mdash; only pressing Generate re-arranges from scratch.</li>
+      <li>Your hand edits stick &mdash; only pressing Generate re-arranges from scratch. Adding shelves or ticking products in/out does not.</li>
+      <li><b>Nothing hangs over the edge.</b> A standard 80&nbsp;cm shelf has 76.2&nbsp;cm usable once the gaps between products are counted. If a product won&rsquo;t fit where you drop it, the tool turns it sideways if that fits, otherwise it says so and leaves it where it was. The level label shows how full it is, and turns red (&ldquo;too full by &hellip; cm&rdquo;) if a level is ever over.</li>
       <li><b>Undo</b> (top bar) takes back your last change &mdash; a move, an edit, a delete, an upload &mdash; step by step.</li>
     </ul>
     <div class="note"><b>Items that don&rsquo;t fit go to a red tray</b> under the planogram (&ldquo;not on the shelf yet&rdquo;),
@@ -135,6 +144,7 @@
       <li>Saved projects are listed newest first, with how many shelves / products each has and when you last edited it.</li>
       <li>Press <b>Open</b> on any of them to load it back. <b>Save as new</b> keeps the current one and stores a separate copy.</li>
     </ol>
+    <p>Projects are stored with all their pictures, so large orders with many photos reopen complete. (A project saved with an older version of the tool may have lost its pictures &mdash; open it and load the order file again with <b>Update &amp; keep my arrangement</b> to bring them back, then save.)</p>
     <p>Uploading a new order never deletes a saved project, so you can build <code>Kids</code>, save it, then start <code>Toddler</code> without losing <code>Kids</code>. For a copy outside the browser (another PC, a backup), use <b>Backup to file</b> and <b>Restore file</b>.</p>
   </section>
 
