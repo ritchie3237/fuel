@@ -17,6 +17,10 @@ python3 training/garmin_sync.py pull --days 28 --out /tmp/garmin.json
   login or token error, stop and tell Mike the Garmin token needs refreshing
   (it's re-copied from `~/.garminconnect/garmin_tokens.json` on his Mac).
   Don't plan from stale data.
+- If `GARMINTOKENS_B64` is missing from this session (the variable only loads when a
+  session starts fresh), create a one-off scheduled task with a fresh session that
+  downloads garmin_sync.py from this branch, runs `check` and `pull`, and sends the
+  JSON back to this session with send_message.
 - Keep the pulled JSON in /tmp. Don't commit raw health data.
 
 ## 2. Review the week
