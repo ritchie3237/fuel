@@ -38,7 +38,44 @@ PREFIX = "Plan · "
 M_PER_MI = 1609.344
 
 
+TOKEN_FILE = os.environ.get("GARMIN_TOKEN_FILE", "")  # optional, private, writable
+
+
+def _save_tokens(g: Garmin) -> None:
+    """Garmin rotates the refresh token, so keep the newest copy for next run."""
+    if not TOKEN_FILE:
+        return
+    os.makedirs(os.path.dirname(TOKEN_FILE), exist_ok=True)
+    tmp = TOKEN_FILE + ".tmp"
+    with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+        f.write(g.client.dumps())
+    os.replace(tmp, TOKEN_FILE)
+
+
+def _login_with(tokens: str) -> Garmin:
+    """Log in from saved tokens, refreshing the access token if it has expired."""
+    g = Garmin()
+    try:
+        g.login(tokenstore=tokens)
+        return g
+    except Exception:
+        g = Garmin()
+        g.client.loads(tokens)
+        g.client._refresh_di_token()  # raises if the refresh token is dead too
+        fresh = g.client.dumps()
+        g = Garmin()
+        g.login(tokenstore=fresh)
+        return g
+
+
 def login() -> Garmin:
+    if TOKEN_FILE and os.path.exists(TOKEN_FILE):
+        try:
+            g = _login_with(open(TOKEN_FILE).read())
+            _save_tokens(g)
+            return g
+        except Exception:
+            pass  # fall back to the environment variable
     raw = os.environ.get("GARMINTOKENS_B64", "").strip()
     if raw.startswith("GARMINTOKENS_B64="):  # tolerate a pasted KEY=value
         raw = raw.split("=", 1)[1]
@@ -49,12 +86,12 @@ def login() -> Garmin:
         json.loads(tokens)
     except Exception:
         sys.exit("GARMINTOKENS_B64 is not valid base64 JSON. Re-copy it from the Mac.")
-    g = Garmin()
     try:
-        g.login(tokenstore=tokens)
+        g = _login_with(tokens)
     except Exception as e:
         sys.exit(f"Garmin login failed ({type(e).__name__}). The saved token has "
-                 "probably expired: re-copy it from the Mac.")
+                 "probably expired: Mike needs to make a fresh cloud login.")
+    _save_tokens(g)
     return g
 
 
