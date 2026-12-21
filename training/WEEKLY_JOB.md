@@ -9,13 +9,18 @@ Mike edits it.
 
 ```
 pip install -q 'garminconnect[workout]'
+export GARMIN_TOKEN_FILE=/mnt/project-files/.garmin/tokens.json
 python3 training/garmin_sync.py check
 python3 training/garmin_sync.py pull --days 28 --out /tmp/garmin.json
 ```
 
-- Auth is the `GARMINTOKENS_B64` environment variable. If `check` fails with a
+- Auth: Garmin replaces the login every time it's refreshed, so the script keeps the
+  newest one in `GARMIN_TOKEN_FILE` (Mike approved this private project folder on
+  Dec 20) and falls back to the `GARMINTOKENS_B64` environment variable, a separate
+  cloud-only login Mike made on his Mac. Never copy the Mac MCP's token: they'd share
+  one login and kill each other. If `check` fails with a
   login or token error, stop and tell Mike the Garmin token needs refreshing
-  (it's re-copied from `~/.garminconnect/garmin_tokens.json` on his Mac).
+  (he re-runs the one-line login command on his Mac and replaces the variable).
   Don't plan from stale data.
 - If `GARMINTOKENS_B64` is missing from this session (the variable only loads when a
   session starts fresh), create a one-off scheduled task with a fresh session that
